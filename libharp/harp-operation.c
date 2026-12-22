@@ -126,24 +126,33 @@ static int add_latitude_longitude_bounds_to_area_mask(harp_area_mask *area_mask,
     return 0;
 }
 
-static int eval_area_covers_area(harp_operation_area_covers_area_filter *operation, harp_spherical_polygon *polygon)
+static int eval_area_covers_area(harp_operation_polygon_filter *base_operation, harp_spherical_polygon *polygon)
 {
+    harp_operation_area_covers_area_filter *operation = (harp_operation_area_covers_area_filter *)base_operation;
+
     return harp_area_mask_inside_area(operation->area_mask, polygon);
 }
 
-static int eval_area_covers_point(harp_operation_area_covers_point_filter *operation, harp_spherical_polygon *polygon)
+static int eval_area_covers_point(harp_operation_polygon_filter *base_operation, harp_spherical_polygon *polygon)
 {
+    harp_operation_area_covers_point_filter *operation = (harp_operation_area_covers_point_filter *)base_operation;
+
     return harp_spherical_polygon_contains_point(polygon, &operation->point);
 }
 
-static int eval_area_inside_area(harp_operation_area_inside_area_filter *operation, harp_spherical_polygon *polygon)
+static int eval_area_inside_area(harp_operation_polygon_filter *base_operation, harp_spherical_polygon *polygon)
 {
+    harp_operation_area_inside_area_filter *operation = (harp_operation_area_inside_area_filter *)base_operation;
+
     return harp_area_mask_covers_area(operation->area_mask, polygon);
 }
 
-static int eval_area_intersects_area(harp_operation_area_intersects_area_filter *operation,
+static int eval_area_intersects_area(harp_operation_polygon_filter *base_operation,
                                      harp_spherical_polygon *polygon)
 {
+    harp_operation_area_intersects_area_filter *operation =
+        (harp_operation_area_intersects_area_filter *)base_operation;
+
     if (operation->has_fraction)
     {
         return harp_area_mask_intersects_area_with_fraction(operation->area_mask, polygon, operation->min_fraction);
@@ -151,8 +160,9 @@ static int eval_area_intersects_area(harp_operation_area_intersects_area_filter 
     return harp_area_mask_intersects_area(operation->area_mask, polygon);
 }
 
-static int eval_bitmask(harp_operation_bit_mask_filter *operation, harp_data_type data_type, void *value)
+static int eval_bitmask(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type, void *value)
 {
+    harp_operation_bit_mask_filter *operation = (harp_operation_bit_mask_filter *)base_operation;
     uint32_t bitmap_value;
 
     switch (data_type)
@@ -185,8 +195,9 @@ static int eval_bitmask(harp_operation_bit_mask_filter *operation, harp_data_typ
     exit(1);
 }
 
-static int eval_collocation(harp_operation_collocation_filter *operation, harp_data_type data_type, void *value)
+static int eval_collocation(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type, void *value)
 {
+    harp_operation_collocation_filter *operation = (harp_operation_collocation_filter *)base_operation;
     int32_t index;
     int low = 0;
     int high = operation->num_values - 1;
@@ -234,8 +245,9 @@ static int eval_collocation(harp_operation_collocation_filter *operation, harp_d
     return 0;
 }
 
-static int eval_comparison(harp_operation_comparison_filter *operation, harp_data_type data_type, void *value)
+static int eval_comparison(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type, void *value)
 {
+    harp_operation_comparison_filter *operation = (harp_operation_comparison_filter *)base_operation;
     double double_value;
 
     switch (data_type)
@@ -286,8 +298,10 @@ static int eval_comparison(harp_operation_comparison_filter *operation, harp_dat
     exit(1);
 }
 
-static int eval_longitude_range(harp_operation_longitude_range_filter *operation, harp_data_type data_type, void *value)
+static int eval_longitude_range(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type,
+                                void *value)
 {
+    harp_operation_longitude_range_filter *operation = (harp_operation_longitude_range_filter *)base_operation;
     double double_value;
 
     switch (data_type)
@@ -324,8 +338,9 @@ static int eval_longitude_range(harp_operation_longitude_range_filter *operation
     return (double_value <= operation->max);
 }
 
-static int eval_membership(harp_operation_membership_filter *operation, harp_data_type data_type, void *value)
+static int eval_membership(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type, void *value)
 {
+    harp_operation_membership_filter *operation = (harp_operation_membership_filter *)base_operation;
     double double_value;
     int i;
 
@@ -368,8 +383,10 @@ static int eval_membership(harp_operation_membership_filter *operation, harp_dat
     return operation->operator_type == operator_in ? 0 : 1;
 }
 
-static int eval_index_comparison(harp_operation_index_comparison_filter *operation, int32_t value)
+static int eval_index_comparison(harp_operation_index_filter *base_operation, int32_t value)
 {
+    harp_operation_index_comparison_filter *operation = (harp_operation_index_comparison_filter *)base_operation;
+
     switch (operation->operator_type)
     {
         case operator_eq:
@@ -390,8 +407,9 @@ static int eval_index_comparison(harp_operation_index_comparison_filter *operati
     exit(1);
 }
 
-static int eval_index_membership(harp_operation_index_membership_filter *operation, int32_t value)
+static int eval_index_membership(harp_operation_index_filter *base_operation, int32_t value)
 {
+    harp_operation_index_membership_filter *operation = (harp_operation_index_membership_filter *)base_operation;
     int i;
 
     for (i = 0; i < operation->num_values; i++)
@@ -405,20 +423,25 @@ static int eval_index_membership(harp_operation_index_membership_filter *operati
     return operation->operator_type == operator_in ? 0 : 1;
 }
 
-static int eval_point_distance(harp_operation_point_distance_filter *operation, harp_spherical_point *point)
+static int eval_point_distance(harp_operation_point_filter *base_operation, harp_spherical_point *point)
 {
+    harp_operation_point_distance_filter *operation = (harp_operation_point_distance_filter *)base_operation;
+
     return (harp_spherical_point_distance(&operation->point, point) * CONST_EARTH_RADIUS_WGS84_SPHERE <=
             operation->distance);
 }
 
-static int eval_point_in_area(harp_operation_point_in_area_filter *operation, harp_spherical_point *point)
+static int eval_point_in_area(harp_operation_point_filter *base_operation, harp_spherical_point *point)
 {
+    harp_operation_point_in_area_filter *operation = (harp_operation_point_in_area_filter *)base_operation;
+
     return harp_area_mask_covers_point(operation->area_mask, point);
 }
 
-static int eval_string_comparison(harp_operation_string_comparison_filter *operation, int num_enum_values,
+static int eval_string_comparison(harp_operation_string_value_filter *base_operation, int num_enum_values,
                                   char **enum_name, harp_data_type data_type, void *value)
 {
+    harp_operation_string_comparison_filter *operation = (harp_operation_string_comparison_filter *)base_operation;
     const char *string_value;
 
     if (num_enum_values > 0)
@@ -482,9 +505,10 @@ static int eval_string_comparison(harp_operation_string_comparison_filter *opera
     exit(1);
 }
 
-static int eval_string_membership(harp_operation_string_membership_filter *operation, int num_enum_values,
+static int eval_string_membership(harp_operation_string_value_filter *base_operation, int num_enum_values,
                                   char **enum_name, harp_data_type data_type, void *value)
 {
+    harp_operation_string_membership_filter *operation = (harp_operation_string_membership_filter *)base_operation;
     const char *string_value;
     int i;
 
@@ -540,8 +564,9 @@ static int eval_string_membership(harp_operation_string_membership_filter *opera
     return operation->operator_type == operator_in ? 0 : 1;
 }
 
-static int eval_valid_range(harp_operation_valid_range_filter *operation, harp_data_type data_type, void *value)
+static int eval_valid_range(harp_operation_numeric_value_filter *base_operation, harp_data_type data_type, void *value)
 {
+    harp_operation_valid_range_filter *operation = (harp_operation_valid_range_filter *)base_operation;
     double double_value;
     int valid;
 
